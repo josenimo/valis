@@ -75,7 +75,7 @@ To release: bump the version in `pyproject.toml`, `valis/__init__.py` and
 
 ```bash
 mamba env create -f docker/histo/environment.yml
-mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.1"
+mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.2"
 ```
 
 Outside the image, the first `init_jvm` downloads Bio-Formats from Maven, so it needs network once.

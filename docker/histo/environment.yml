@@ -3,7 +3,7 @@
 # docker/histo/Dockerfile swaps in the CUDA wheels for TORCH=cu130.
 # Outside the image, with VALIS from a tag (Bio-Formats then comes from Maven at the first init_jvm: needs network):
 #   mamba env create -f docker/histo/environment.yml
-#   mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.1"
+#   mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.2"
 name: valis
 channels:
   - conda-forge
