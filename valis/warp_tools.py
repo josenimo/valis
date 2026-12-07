@@ -1571,7 +1571,8 @@ def get_warp_map(M=None, dxdy=None, transformation_dst_shape_rc=None,
         grid_y, grid_x = np.meshgrid(scaled_y, scaled_x, indexing="ij")
         scaled_xy = np.dstack([grid_x.reshape(-1), grid_y.reshape(-1)])[0]
         sy, sx = np.array(dst_shape_rc)/np.array(transformation_dst_shape_rc)
-        S = transform.SimilarityTransform(scale=(sx, sy))
+        # x and y scales can differ, which a similarity transform cannot express
+        S = transform.AffineTransform(scale=(sx, sy))
         src_xy_pos = S.inverse(scaled_xy)
         grid_r, grid_c = src_xy_pos[:, 1].reshape(transformation_dst_shape_rc), src_xy_pos[:, 0].reshape(transformation_dst_shape_rc)
 
@@ -1592,7 +1593,7 @@ def get_warp_map(M=None, dxdy=None, transformation_dst_shape_rc=None,
 
     if np.any(transformation_src_shape_rc != src_shape_rc):
         in_scale_y, in_scale_x = np.array(src_shape_rc)/np.array(transformation_src_shape_rc)
-        in_S = transform.SimilarityTransform(scale=(in_scale_x, in_scale_y))
+        in_S = transform.AffineTransform(scale=(in_scale_x, in_scale_y))
         xy_pos_in_src = in_S(np.dstack([xy_pos_in_src[0].reshape(-1), xy_pos_in_src[1].reshape(-1)])[0])
         xy_pos_in_src = [xy_pos_in_src[:, 0].reshape(transformation_dst_shape_rc), xy_pos_in_src[:, 1].reshape(transformation_dst_shape_rc)]
 
