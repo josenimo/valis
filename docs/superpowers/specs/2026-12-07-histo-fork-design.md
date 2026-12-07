@@ -69,7 +69,15 @@ In place, in the upstream function they fix:
 4. `NonRigidTileRegistrar.calc`: `pqdm(..., exception_behaviour='immediate')`.
 5. `Valis.measure_error`: drop the reference's stale zero field first (same checks and
    refusal as `_drop_stale_reference_field`).
-6. `valtils.get_ncpus_available`: `max(2, SLURM_CPUS_PER_TASK or os.cpu_count())`.
+6. `valtils.get_ncpus_available`: `max(2, SLURM_CPUS_PER_TASK)` when set, else upstream's
+   affinity / `cpu_count` logic (respects cgroups better than `os.cpu_count()`).
+
+From histo's image findings (`tools/containers/valis/README.md`), in place:
+
+9. `Valis.cleanup`: with `non_rigid_registrar_cls=None` it raises `AttributeError`
+   (`non_rigid_reg_kwargs`) and `register()` returns `(None, None, None)`.
+10. `slide_io.init_jvm`: saving `bf_formats.txt` inside the package fails on a read-only `.sif`;
+    the file is only a cache, so an `OSError` there is skipped with a warning.
 
 New module `valis/histo.py` for what is an addition, not a fix, same behaviour and names as in
 Levente's file: `given_rigid` (per-axis version), `bilinear_points`, `Hematoxylin`, and
