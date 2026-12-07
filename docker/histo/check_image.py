@@ -24,6 +24,8 @@ with warnings.catch_warnings(record=True) as caught:
     slide_io.init_jvm()
 # The image ships the 8.5.0 list, so init_jvm must not even try to save it.
 msgs = [str(w.message) for w in caught]
+for m in msgs:
+    print("init_jvm warning:", m)
 assert not any("Could not save the Bio-Formats list" in m for m in msgs), msgs
 print("jvm classpath", jpype.getClassPath())
 assert str(jar) in jpype.getClassPath(), "JVM did not start from the bundled jar"
