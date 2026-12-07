@@ -57,3 +57,22 @@ def test_save_bf_formats_unwritable(monkeypatch, tmp_path, target):
     monkeypatch.setattr(slide_io, "BF_FORMAT_F", bf_format_f)
     with pytest.warns(UserWarning, match=re.escape(bf_format_f)):
         slide_io._save_bf_formats([".tif"])
+
+
+def test_save_bf_formats_skips_unchanged(monkeypatch, tmp_path, recwarn):
+    f = tmp_path / "bf_formats.txt"
+    f.write_text(".tif\n.svs\n")
+    f.chmod(0o444)  # a .sif ships the list read-only
+    os.utime(f, ns=(10**9, 10**9))  # a write would move mtime, even as root
+    monkeypatch.setattr(slide_io, "BF_FORMAT_F", str(f))
+    slide_io._save_bf_formats([".tif", ".svs"])
+    assert f.stat().st_mtime_ns == 10**9
+    assert not recwarn.list
+
+
+def test_save_bf_formats_writes_changed(monkeypatch, tmp_path):
+    f = tmp_path / "bf_formats.txt"
+    f.write_text(".tif\n")
+    monkeypatch.setattr(slide_io, "BF_FORMAT_F", str(f))
+    slide_io._save_bf_formats([".tif", ".svs"])
+    assert f.read_text() == ".tif\n.svs\n"

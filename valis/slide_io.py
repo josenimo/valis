@@ -230,12 +230,15 @@ Keeping the code just in case need to use javabridge again.
 
 def _save_bf_formats(formats: list[str]) -> None:
     """Save the readable formats to BF_FORMAT_F, warning instead of failing if it is unwritable"""
+    text = "".join(f"{line}\n" for line in formats)
+    # Unchanged: no write, so a read-only install does not warn and the tracked copy stays untouched
+    if os.path.isfile(BF_FORMAT_F) and pathlib.Path(BF_FORMAT_F).read_text() == text:
+        return
     try:
         bf_data_parent_dir = os.path.split(BF_FORMAT_F)[0]
         pathlib.Path(bf_data_parent_dir).mkdir(exist_ok=True, parents=True)
         with open(BF_FORMAT_F, "w") as f:
-            for line in formats:
-                f.write(f"{line}\n")
+            f.write(text)
     except OSError as e:
         # A read-only install (e.g. an Apptainer .sif) can still read slides
         valtils.print_warning(f"Could not save the Bio-Formats list to {BF_FORMAT_F}: {e}")
