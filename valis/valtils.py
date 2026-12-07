@@ -219,10 +219,15 @@ def hex_to_rgb(value):
 def get_ncpus_available():
     ncpus = 2  # returning 2 by default as code assumes ncpus > 1 (or that packages gracefully handle scheduling 0 jobs/threads)
 
-    if hasattr(os, "sched_getaffinity"):
+    slurm_cpus = os.environ.get("SLURM_CPUS_PER_TASK")
+    if slurm_cpus:
+        # A SLURM job may see every core of a shared node; use only the ones it was given
+        ncpus = slurm_cpus
+    elif hasattr(os, "sched_getaffinity"):
         ncpus = len(os.sched_getaffinity(0))
     elif hasattr(multiprocessing, "cpu_count"):
         ncpus = multiprocessing.cpu_count()
 
-    return int(ncpus)
+    # Callers use ncpus - 1 workers, so a 1-CPU job still needs 2
+    return max(2, int(ncpus))
 
