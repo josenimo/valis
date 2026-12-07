@@ -4390,7 +4390,9 @@ class Valis(object):
     def _drop_stale_reference_field(self):
         """Drop the reference's zero field if it is on another grid than `_full_displacement_shape_rc`.
 
-        Tiled micro registration skips the reference, which keeps the zero field of the coarse grid.
+        Fires after any non-rigid `register()` (the reference's field is stored cropped to the mask)
+        and after tiled micro registration, which skips the reference and leaves it on the coarse grid.
+        None means "no non-rigid" to every caller, so warping is unchanged; a nonzero field raises.
         """
         reference = self.get_ref_slide()
         if reference.stored_dxdy or self._full_displacement_shape_rc is None:

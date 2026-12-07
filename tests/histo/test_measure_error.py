@@ -10,11 +10,12 @@ from valis.registration import Valis
 
 
 def test_measure_error_after_tiled_micro(registered_pair, tiled_micro):
-    # Smoke test: on 512 px images the stale field does not crash measure_error; check the drop path ran
-    tiled_micro(registered_pair)
-    assert isinstance(registered_pair.measure_error(), pd.DataFrame)
+    # register() already drops the reference's zero field: VALIS stores it cropped, off the full grid
     ref = registered_pair.get_ref_slide()
     assert ref._bk_dxdy_np is None and ref._fwd_dxdy_np is None
+    # Smoke test only: on 512 px images the stale field never crashed measure_error after tiled micro
+    tiled_micro(registered_pair)
+    assert isinstance(registered_pair.measure_error(), pd.DataFrame)
 
 
 def _fake_registrar(field):
