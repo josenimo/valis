@@ -86,8 +86,11 @@ mamba create -y -n valis-dev -c conda-forge python=3.11 libvips=8.18.7 pyvips=3.
 mamba run -n valis-dev pip install -e . pytest
 mamba run -n valis-dev pytest tests/histo -q
 docker buildx build --platform linux/amd64 --load -t valis-histo:dev -f docker/histo/Dockerfile --build-arg TORCH=cpu .
-docker run --rm --platform linux/amd64 --network none --read-only --tmpfs /tmp -e HOME=/tmp valis-histo:dev python /opt/check_image.py
+docker run --rm --platform linux/amd64 --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp valis-histo:dev python /opt/check_image.py
+docker run --rm --platform linux/amd64 --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp -v "$PWD/tests:/work/tests:ro" -w /work valis-histo:dev pytest tests/histo -q -p no:cacheprovider
 ```
+
+Both commands run as a non-root user, as Apptainer does; CI runs them the same way.
 
 Branches: work on a feature branch, PR into `main`. `main` is ours; there is no upstream mirror.
 

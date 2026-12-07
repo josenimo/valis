@@ -35,11 +35,15 @@ jobs:
           cache-to: type=gha,scope=cpu,mode=max
       - name: Lock files
         run: docker run --rm valis-histo:ci cat /opt/pip-freeze.txt /opt/conda-explicit.txt
-      - name: Image check (offline, read-only)
-        run: docker run --rm --network none --read-only --tmpfs /tmp -e HOME=/tmp valis-histo:ci python /opt/check_image.py
-      - name: tests/histo in the image (offline)
+      # Non-root, as Apptainer runs the image as the calling user.
+      - name: Image check (offline, read-only, non-root)
         run: >-
-          docker run --rm --network none -v "$PWD/tests:/work/tests:ro" -w /work
+          docker run --rm --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp
+          valis-histo:ci python /opt/check_image.py
+      - name: tests/histo in the image (offline, read-only, non-root)
+        run: >-
+          docker run --rm --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp
+          -v "$PWD/tests:/work/tests:ro" -w /work
           valis-histo:ci pytest tests/histo -q -p no:cacheprovider
 
   publish:
@@ -87,7 +91,9 @@ jobs:
       - name: Check the CPU image
         env:
           DIGEST: ${{ steps.cpu.outputs.digest }}
-        run: docker run --rm --network none --read-only --tmpfs /tmp -e HOME=/tmp "$IMAGE@$DIGEST" python /opt/check_image.py
+        run: >-
+          docker run --rm --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp
+          "$IMAGE@$DIGEST" python /opt/check_image.py
       # CUDA torch and its nvidia wheels need more space than the runner has free by default.
       - name: Free runner disk for the CUDA build
         run: |
@@ -112,7 +118,8 @@ jobs:
           DIGEST: ${{ steps.cuda.outputs.digest }}
         run: |
           docker buildx prune -af
-          docker run --rm --network none --read-only --tmpfs /tmp -e HOME=/tmp "$IMAGE@$DIGEST" python /opt/check_image.py
+          docker run --rm --user 1000:1000 --network none --read-only --tmpfs /tmp -e HOME=/tmp \
+            "$IMAGE@$DIGEST" python /opt/check_image.py
       # --prefer-index=false tags the checked manifest itself, so the tag keeps the printed digest.
       - name: Tag both images, print digests (pin these)
         env:

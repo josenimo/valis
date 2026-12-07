@@ -26,7 +26,9 @@ ADD --checksum=sha256:c6e60665d53a334b66e4d635340151f403dfe57a64704c573dd4c03b87
     /opt/conda/lib/python3.11/site-packages/valis/bioformats_package.jar
 
 # Bind mount, not COPY: the source does not stay in a layer.
-RUN --mount=type=bind,source=.,target=/src,rw pip install --no-cache-dir /src
+# ADD --chmod made valis/ 644 too; without x, non-root users (Apptainer) cannot import it.
+RUN --mount=type=bind,source=.,target=/src,rw pip install --no-cache-dir /src \
+    && chmod 755 /opt/conda/lib/python3.11/site-packages/valis
 
 # Importing valis.registration builds DISK + LightGlue and RAFTWarper loads RAFT; both download weights, so bake them.
 # Lock files record what was installed, for diffing two images.
