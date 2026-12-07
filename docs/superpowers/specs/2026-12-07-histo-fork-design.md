@@ -53,10 +53,11 @@ by rewriting source text, and the image is built by hand on a laptop and was nev
   `envs/valis.yml`. Read from `/Volumes/AG_Coscia/Levente/valis_registration_pipeline`,
   read-only. He agreed to MIT, like VALIS.
 - Fork branches: `main` is our source of truth (no upstream mirror). Work on feature branches,
-  PR into `main`. Tags `v1.2.0-histo.N`. Upstream sync = merge an upstream tag into `main`
+  PR into `main`. Tags `v1.2.N`. Upstream sync = merge an upstream tag into `main`
   through a PR.
-- Package version `1.2.0+histo.1` in `pyproject.toml` (PEP 440 local version; package name stays
-  `valis-wsi`).
+- Package version `1.2.N` in `pyproject.toml`, starting at `1.2.1`; package name stays
+  `valis-wsi`. Accepted: an upstream 1.2.1 would share the number; on an upstream sync we
+  continue our count above theirs.
 
 ### VALIS fixes (one commit each, credited to Levente's commit)
 
@@ -101,15 +102,15 @@ code path on a tiny synthetic pair, and the commit says so.
 - Bio-Formats 8.5.0 by sha256. Weights baked: DISK, LightGlue, RAFT (Levente's configs use it).
   DeDoDe and DINOv2 dropped (unused, 1.2 GB).
 - `check_image.py` (from histo): versions, bundled JVM jar, a rigid registration, offline and
-  read-only; it also asserts the version is `+histo`.
+  read-only; it also asserts the installed version equals the image tag.
 - Thread caps for libraries are histo's job (Nextflow `task.cpus`), not the image's.
 
 ### CI: `.github/workflows/histo-image.yml`
 
 - Pull request into `main`: build CPU image, run `tests/histo` and `check_image.py` in it
   offline. No push.
-- Tag `v*-histo.*`: build CPU and CUDA, push to `ghcr.io/josenimo/valis:<tag>` and
-  `<tag>-cuda`. Histo pins by digest.
+- Tag `v1.2.*`: build CPU and CUDA, push to `ghcr.io/josenimo/valis:1.2.N` and
+  `1.2.N-cuda`. Histo pins by digest.
 - Delete `python-publish.yml` (no PyPI release from the fork).
 
 ### Docs
@@ -117,8 +118,8 @@ code path on a tiny synthetic pair, and the commit says so.
 - `README.histo.md` at the root: purpose, what differs from upstream (the fix list), branches,
   tags, image names, how to install with pip from a tag, how to sync upstream, and the two
   pipelines that use it.
-- Names: module `valis/histo.py`, version `+histo.N`, tags `v1.2.0-histo.N`. My call; "histo"
-  names the lab's stack, though Levente's pipeline uses it too.
+- Names: module `valis/histo.py` (my call; "histo" names the lab's stack), version and tags
+  `1.2.N` / `v1.2.N` (user's call).
 
 ## Left to the builder
 
