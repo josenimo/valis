@@ -3,10 +3,13 @@
 import numpy as np
 import pytest
 
+from valis import valtils
 from valis.non_rigid_registrars import NonRigidTileRegistrar
 
 
-def test_tile_exception_surfaces():
+def test_tile_exception_surfaces(monkeypatch):
+    # calc uses CPUs - 1 workers; pqdm runs 1 worker inline, so pin 2 workers to test the threaded path
+    monkeypatch.setattr(valtils, "get_ncpus_available", lambda: 3)
     reg = object.__new__(NonRigidTileRegistrar)
     reg.n_tiles = 2
     reg.reg_tile = lambda **_: (_ for _ in ()).throw(ValueError("boom"))
