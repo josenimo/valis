@@ -1,6 +1,7 @@
 """Check the image offline and read-only: versions, the bundled Bio-Formats JVM, a rigid-only registration."""
 
 import tempfile
+import warnings
 from importlib.metadata import version
 from pathlib import Path
 
@@ -18,7 +19,12 @@ jar = Path(slide_io.__file__).parent / "bioformats_package.jar"
 assert jar.is_file(), f"missing {jar}"
 
 # No BF_FORMAT_F redirect: init_jvm must cope with the read-only package itself (fix 10).
-slide_io.init_jvm()
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    slide_io.init_jvm()
+# The image ships the 8.5.0 list, so init_jvm must not even try to save it.
+msgs = [str(w.message) for w in caught]
+assert not any("Could not save the Bio-Formats list" in m for m in msgs), msgs
 print("jvm classpath", jpype.getClassPath())
 assert str(jar) in jpype.getClassPath(), "JVM did not start from the bundled jar"
 print("bio-formats", slide_io.loci.formats.FormatTools.VERSION)

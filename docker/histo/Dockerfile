@@ -20,16 +20,19 @@ RUN sed -i "s/+cpu/+${TORCH}/g; s#whl/cpu#whl/${TORCH}#g" /tmp/environment.yml \
     && micromamba clean -a -y \
     && rm -rf /tmp/environment.yml /opt/conda/pkgs
 
-# Bind mount, not COPY: the source does not stay in a layer.
-RUN --mount=type=bind,source=.,target=/src,rw pip install --no-cache-dir /src
-
-# init_jvm uses a jar next to slide_io.py if present; otherwise scyjava fetches Bio-Formats from Maven.
+# init_jvm uses a jar next to slide_io.py, else fetches Bio-Formats from Maven. Before VALIS: source edits reuse it.
 ADD --checksum=sha256:c6e60665d53a334b66e4d635340151f403dfe57a64704c573dd4c03b873befb9 --chmod=644 \
     https://downloads.openmicroscopy.org/bio-formats/8.5.0/artifacts/bioformats_package.jar \
     /opt/conda/lib/python3.11/site-packages/valis/bioformats_package.jar
 
+# Bind mount, not COPY: the source does not stay in a layer.
+RUN --mount=type=bind,source=.,target=/src,rw pip install --no-cache-dir /src
+
 # Importing valis.registration builds DISK + LightGlue and RAFTWarper loads RAFT; both download weights, so bake them.
+# Lock files record what was installed, for diffing two images.
 RUN python -c "from valis import registration, non_rigid_registrars; non_rigid_registrars.RAFTWarper()" \
-    && test -x "$JAVA_HOME/bin/java"
+    && test -x "$JAVA_HOME/bin/java" \
+    && pip freeze > /opt/pip-freeze.txt \
+    && micromamba env export -n base --explicit > /opt/conda-explicit.txt
 
 COPY docker/histo/check_image.py /opt/

@@ -1,7 +1,7 @@
 # Pins of Levente's valis_registration_pipeline envs/valis.yml at 85a88e5, minus valis-wsi (installed from this
 # checkout) and instanseg-torch (his evaluation only), plus pytest for tests/histo in the image. CPU torch;
 # docker/histo/Dockerfile swaps in the CUDA wheels for TORCH=cu130.
-# Outside the image, with VALIS from a tag:
+# Outside the image, with VALIS from a tag (Bio-Formats then comes from Maven at the first init_jvm: needs network):
 #   mamba env create -f docker/histo/environment.yml
 #   mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.1"
 name: valis
