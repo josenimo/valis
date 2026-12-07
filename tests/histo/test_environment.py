@@ -1,11 +1,12 @@
 """VALIS on a SLURM node and in a read-only install (fixes 6, 9, 10)."""
 
 import os
+import re
 
 import numpy as np
 import pytest
 
-from valis import registration, valtils
+from valis import registration, slide_io, valtils
 
 from .synthetic import SHIFT_XY
 
@@ -33,3 +34,26 @@ def test_rigid_only_register(pair_dir, tmp_path):
     xy = np.array([[100.0, 100.0], [400.0, 300.0]])
     moved = registrar.get_slide("he").warp_xy_from_to(xy, registrar.get_slide("if"), non_rigid=False)
     assert np.abs(moved - (xy + SHIFT_XY)).max() < 3
+
+
+def _read_only_dir(tmp_path):
+    d = tmp_path / "ro"
+    d.mkdir(mode=0o500)
+    return d / "bf_formats.txt"
+
+
+def _under_a_file(tmp_path):
+    # Unwritable even for root, who ignores directory permissions
+    (tmp_path / "file").touch()
+    return tmp_path / "file" / "bf_formats.txt"
+
+
+@pytest.mark.parametrize("target", [
+    pytest.param(_read_only_dir, marks=pytest.mark.skipif(os.geteuid() == 0, reason="root ignores 0o500")),
+    _under_a_file,
+])
+def test_save_bf_formats_unwritable(monkeypatch, tmp_path, target):
+    bf_format_f = str(target(tmp_path))
+    monkeypatch.setattr(slide_io, "BF_FORMAT_F", bf_format_f)
+    with pytest.warns(UserWarning, match=re.escape(bf_format_f)):
+        slide_io._save_bf_formats([".tif"])

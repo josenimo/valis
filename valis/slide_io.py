@@ -228,6 +228,19 @@ Keeping the code just in case need to use javabridge again.
 #--------------------#
 
 
+def _save_bf_formats(formats: list[str]) -> None:
+    """Save the readable formats to BF_FORMAT_F, warning instead of failing if it is unwritable"""
+    try:
+        bf_data_parent_dir = os.path.split(BF_FORMAT_F)[0]
+        pathlib.Path(bf_data_parent_dir).mkdir(exist_ok=True, parents=True)
+        with open(BF_FORMAT_F, "w") as f:
+            for line in formats:
+                f.write(f"{line}\n")
+    except OSError as e:
+        # A read-only install (e.g. an Apptainer .sif) can still read slides
+        valtils.print_warning(f"Could not save the Bio-Formats list to {BF_FORMAT_F}: {e}")
+
+
 def init_jvm(jar=None, mem_gb=10):
     """Initialize JVM for BioFormats
 
@@ -272,11 +285,7 @@ def init_jvm(jar=None, mem_gb=10):
         OPENSLIDE_ONLY = list(set(ALL_OPENSLIDE_READABLE_FORMATS).difference(set(BF_READABLE_FORMATS)))
 
         # Save formats in case using a different version of Bioformats
-        bf_data_parent_dir = os.path.split(BF_FORMAT_F)[0]
-        pathlib.Path(bf_data_parent_dir).mkdir(exist_ok=True, parents=True)
-        with open(BF_FORMAT_F, "w") as f:
-            for line in BF_READABLE_FORMATS:
-                f.write(f"{line}\n")
+        _save_bf_formats(BF_READABLE_FORMATS)
 
         msg = (f"JVM has been initialized. "
                f"Be sure to call registration.kill_jvm() "
