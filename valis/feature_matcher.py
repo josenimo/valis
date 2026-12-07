@@ -1331,7 +1331,7 @@ class LightGlueMatcher(Matcher):
         """
 
         # LightGlue weights are float32; keypoints from numpy (e.g. reflection search) can be float64
-        t_desc1 = torch.from_numpy(desc1).float()
+        t_desc1 = torch.from_numpy(desc1).float().to(self.device)
         angle_step = 360//n_angles
         rotations = np.arange(0, 360, angle_step)
 

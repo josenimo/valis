@@ -1,5 +1,6 @@
 """GPU paths (fixes 7 and 8); CI has no CUDA, so fix 7 is guarded by a source scan."""
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -10,10 +11,11 @@ from valis import feature_detectors, feature_matcher
 
 
 def test_no_numpy_from_device_tensor():
-    # .numpy() on a CUDA tensor raises; every tensor must go through .cpu() first
+    # .numpy() on a CUDA tensor raises; every .detach() ... .numpy() chain must pass through .cpu()
+    no_cpu = re.compile(r"\.detach\(\)((?!\.cpu\(\)).)*\.numpy\(\)")
     offenders = [f"{f.name}:{i}" for f in sorted(Path(valis.__file__).parent.glob("*.py"))
-                 for i, line in enumerate(f.read_text().splitlines(), 1) if ".detach().numpy()" in line]
-    assert not offenders, f".detach().numpy() without .cpu(): {offenders}"
+                 for i, line in enumerate(f.read_text().splitlines(), 1) if no_cpu.search(line)]
+    assert not offenders, f".numpy() after .detach() without .cpu(): {offenders}"
 
 
 def test_lightglue_float64_inputs(pair_dir):
