@@ -7,6 +7,7 @@ import tifffile
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 SIZE = 512
+SHIFT_XY = (23, 17)  # x, y of the H&E crop in the grey crop's frame
 
 
 def _tissue(size, centre, seed=0):
@@ -19,7 +20,7 @@ def _tissue(size, centre, seed=0):
     return field * (np.hypot(yy, xx) < 160 + 40 * np.sin(3 * theta) + 25 * np.cos(5 * theta))
 
 
-def write_pair(dst: Path, shift_xy=(23, 17)) -> tuple[Path, Path]:
+def write_pair(dst: Path, shift_xy=SHIFT_XY) -> tuple[Path, Path]:
     """Grey IF `if.tif` and RGB H&E `he.tif`: 512 px crops of one field, the H&E crop offset by shift_xy."""
     dst.mkdir(parents=True, exist_ok=True)
     field = _tissue(600, centre=290)
