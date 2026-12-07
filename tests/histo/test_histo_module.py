@@ -109,7 +109,8 @@ def test_given_rigid_reproduces_transform(rotated_pair, restore_rigid, tmp_path)
     _given_rigid(if_to_he)
     xy, moved = _register(src, tmp_path)
     truth = xy @ if_to_he[:2, :2].T + if_to_he[:2, 2]
-    assert np.abs(moved - truth).max() < 1
+    # Exact by construction; the width-only scale of the old patch is off by ~0.3 px in y here
+    assert np.abs(moved - truth).max() < 0.01
 
 
 def test_given_rigid_twice_does_not_compound(rotated_pair, restore_rigid, tmp_path):
