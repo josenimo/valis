@@ -1,3 +1,4 @@
+This is our lab's fork of VALIS: `README.histo.md <README.histo.md>`_ says what differs and how to use it.
 
 |docs| |CI| |pypi|
 
