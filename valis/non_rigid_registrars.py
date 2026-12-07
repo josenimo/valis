@@ -1399,7 +1399,8 @@ class NonRigidTileRegistrar(object):
             else:
                 np_mask = None
 
-            if moving_tile.interpretation == "srgb":
+            # Both: the edge test reads the colour axis of each tile; a grey (IF) tile has none
+            if moving_tile.interpretation == "srgb" and fixed_tile.interpretation == "srgb":
                 # Limit registration to be inside image
                 # Warped areas outside image have the same pixel values, usually 0
                 edge_mask = 255*((np_moving.min(axis=2) != np_moving.max(axis=2)) & (np_fixed.min(axis=2) != np_fixed.max(axis=2))).astype(np.uint8)

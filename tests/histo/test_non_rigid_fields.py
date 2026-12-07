@@ -41,13 +41,9 @@ def test_large_non_rigid_warps_each_slide_with_its_own_field(trio_dir, tmp_path,
             assert np.array_equal(np.asarray(dxdy), field), f"{slide.name} warped with another slide's field"
 
 
-def test_tiled_micro_without_mask_keeps_fields(trio_dir, tmp_path, monkeypatch):
+def test_tiled_micro_without_mask_keeps_fields(trio_dir, tmp_path, tiled_micro):
     registrar = _register(trio_dir, tmp_path)
-    # Force NonRigidTileRegistrar (vips fields) on small images
-    monkeypatch.setattr(registration, "TILER_THRESH_GB", 0)
-    # align_to_reference: register_to_ref gives calc_deformation no mask
-    registrar.register_micro(max_non_rigid_registration_dim_px=registration.DEFAULT_MAX_MICRO_REG_SIZE,
-                             align_to_reference=True, tile_wh=256)
+    tiled_micro(registrar)
 
     ref = registrar.get_ref_slide()
     for slide in registrar.slide_dict.values():
