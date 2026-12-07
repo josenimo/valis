@@ -1112,7 +1112,7 @@ class RAFTWarper(NonRigidRegistrar):
         transformed_moving_img, transformed_fixed_img = self.weights.transforms()(transformed_moving_img, transformed_fixed_img)
 
         list_of_flows = self.model(transformed_fixed_img.to(self.device), transformed_moving_img.to(self.device))
-        dxdy = list_of_flows[-1].squeeze(0).detach().numpy()
+        dxdy = list_of_flows[-1].squeeze(0).detach().cpu().numpy()
 
         if self.transform_method == "pad" and len(moving_transform) == 4:
             # Remove padding
@@ -1399,7 +1399,8 @@ class NonRigidTileRegistrar(object):
             else:
                 np_mask = None
 
-            if moving_tile.interpretation == "srgb":
+            # Both: the edge test reads the colour axis of each tile; a grey (IF) tile has none
+            if moving_tile.interpretation == "srgb" and fixed_tile.interpretation == "srgb":
                 # Limit registration to be inside image
                 # Warped areas outside image have the same pixel values, usually 0
                 edge_mask = 255*((np_moving.min(axis=2) != np_moving.max(axis=2)) & (np_fixed.min(axis=2) != np_fixed.max(axis=2))).astype(np.uint8)
@@ -1476,7 +1477,8 @@ class NonRigidTileRegistrar(object):
 
         lock = multiprocessing.Lock()
         args = [{"tile_idx":i, "lock":lock} for i in range(self.n_tiles)]
-        res = pqdm(args, self.reg_tile, n_jobs=n_cpu, unit="image", leave=None, argument_type='kwargs')
+        # 'immediate': by default pqdm returns a tile's exception, which then fails later as a missing tile
+        res = pqdm(args, self.reg_tile, n_jobs=n_cpu, unit="image", leave=None, argument_type='kwargs', exception_behaviour='immediate')
 
         bk_dxdy = warp_tools.stitch_tiles(self.bk_dxdy_tiles, self.expanded_bboxes, self.n_rows, self.n_cols, self.tile_buffer)
         fwd_dxdy = warp_tools.stitch_tiles(self.fwd_dxdy_tiles, self.expanded_bboxes, self.n_rows, self.n_cols, self.tile_buffer)

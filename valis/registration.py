@@ -561,7 +561,8 @@ class Slide(object):
         else:
             sxy = np.ones(2)
 
-        to_slide_transformer = transform.SimilarityTransform(scale=sxy)
+        # x and y scales can differ; SimilarityTransform rejects an array scale (scikit-image 0.26)
+        to_slide_transformer = transform.AffineTransform(scale=sxy)
         overlap_bbox = warp_tools.bbox2xy(mask_bbox_xywh)
         scaled_overlap_bbox = to_slide_transformer(overlap_bbox)
         scaled_overlap_xywh = warp_tools.xy2bbox(scaled_overlap_bbox)
@@ -4054,6 +4055,7 @@ class Valis(object):
                 normed_img = exposure.rescale_intensity(normed_img, out_range=(0, 255)).astype(np.uint8)
 
                 slide_obj = self.get_slide(img_f_list[i])
+                dxdy = slide_obj.bk_dxdy if updating_non_rigid else None  # this slide's field, not the last loop's
                 processed_warped_img = warp_tools.warp_img(img=normed_img, M=slide_obj.M,
                     bk_dxdy=dxdy,
                     transformation_src_shape_rc=slide_obj.processed_img_shape_rc,
@@ -4385,6 +4387,25 @@ class Valis(object):
 
         return non_rigid_registrar
 
+    def _drop_stale_reference_field(self):
+        """Drop the reference's zero field if it is on another grid than `_full_displacement_shape_rc`.
+
+        Fires after any non-rigid `register()` (the reference's field is stored cropped to the mask)
+        and after tiled micro registration, which skips the reference and leaves it on the coarse grid.
+        None means "no non-rigid" to every caller, so warping is unchanged; a nonzero field raises.
+        """
+        reference = self.get_ref_slide()
+        if reference.stored_dxdy or self._full_displacement_shape_rc is None:
+            return
+        fields = [reference._fwd_dxdy_np, reference._bk_dxdy_np]  # raw arrays: the properties would pad them to many GB
+        shape = tuple(self._full_displacement_shape_rc)
+        if not any(f is not None and tuple(f.shape[1:]) != shape for f in fields):
+            return
+        for f in fields:
+            if f is not None and (f.ndim != 3 or f.shape[0] != 2 or np.any(f != 0)):
+                raise RuntimeError("The reference has a nonzero displacement field; refusing to drop it")
+        reference.stored_dxdy, reference.fwd_dxdy, reference.bk_dxdy = False, None, None
+
     def measure_error(self):
         """Measure registration error
 
@@ -4437,6 +4458,7 @@ class Valis(object):
             to convert the images, and then perform rigid -> non-rigid registration.
 
         """
+        self._drop_stale_reference_field()
 
         path_list = [None] * (self.size)
         all_og_d = [None] * (self.size)
@@ -4788,7 +4810,9 @@ class Valis(object):
         self.rigid_reg_kwargs[AFFINE_OPTIMIZER_KEY] = None
         self.rigid_reg_kwargs[MATCHER_KEY] = None
         self.rigid_reg_kwargs[MATCHER_FOR_SORTING_KEY] = None
-        self.non_rigid_reg_kwargs[NON_RIGID_REG_CLASS_KEY] = None
+        # Only non-rigid registration sets these kwargs; rigid-only runs have none
+        if hasattr(self, "non_rigid_reg_kwargs"):
+            self.non_rigid_reg_kwargs[NON_RIGID_REG_CLASS_KEY] = None
         self.non_rigid_registrar_cls = None
         self.rigid_registrar = None
         self.micro_rigid_registrar_cls = None

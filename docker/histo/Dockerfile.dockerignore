@@ -1,0 +1,7 @@
+# Replaces the root .dockerignore for docker/histo/Dockerfile: only the package and its build files enter.
+**
+!pyproject.toml
+!LICENSE.txt
+!valis/
+!docker/histo/
+**/__pycache__

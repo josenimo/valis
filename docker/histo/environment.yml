@@ -1,0 +1,33 @@
+# Pins of Levente's valis_registration_pipeline envs/valis.yml at 85a88e5, minus valis-wsi (installed from this
+# checkout) and instanseg-torch (his evaluation only), plus pytest for tests/histo in the image. CPU torch;
+# docker/histo/Dockerfile swaps in the CUDA wheels for TORCH=cu130.
+# Outside the image, with VALIS from a tag (Bio-Formats then comes from Maven at the first init_jvm: needs network):
+#   mamba env create -f docker/histo/environment.yml
+#   mamba run -n valis pip install "git+https://github.com/josenimo/valis@v1.2.1"
+name: valis
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - libvips=8.18.7
+  - pyvips=3.2.0
+  - openslide=4.0.1          # .svs through libvips
+  - openjdk=17               # VALIS starts a JVM (Bio-Formats) even for OME-TIFF
+  - maven=3.10.0
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - torch==2.14.1+cpu
+      - torchvision==0.29.1+cpu
+      - kornia==0.8.3
+      - numpy==1.26.4
+      - scipy==1.17.1
+      - scikit-image==0.26.0
+      - opencv-contrib-python-headless==4.9.0.80
+      - tifffile==2026.3.3
+      - imagecodecs==2026.1.14
+      - aicspylibczi==3.3.1
+      - pandas==3.0.6
+      - pyyaml==6.0.3
+      - zarr==3.0.10           # 3.1+ needs numpy 2, VALIS needs 1.26
+      - pytest==9.2.0
