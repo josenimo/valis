@@ -49,8 +49,8 @@ Additions, not fixes (`from valis import histo`):
 - Version `1.2.N` in `pyproject.toml` and `valis/__init__.py`; git tag `v1.2.N` on `main`.
 - Every pull request into `main` builds the CPU image and runs `docker/histo/check_image.py` and
   `tests/histo` in it, offline (`.github/workflows/histo-image.yml`).
-- Pushing a tag `v1.2.N` publishes two images. If the tag does not match `pyproject.toml`, nothing
-  is published.
+- Pushing a tag `v1.2.N` publishes two images, tagged only after `check_image.py` passed in
+  both. If the tag does not match `pyproject.toml`, nothing is published.
 
 | Image | torch |
 |-------|-------|
