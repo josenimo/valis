@@ -12,9 +12,9 @@ own docs are in [README.rst](README.rst).
 | 1 | Large non-rigid registration warps each slide with its own field, not the last slide's | `c64004e` |
 | 2 | Tiled micro-registration without a mask no longer fails (`UnboundLocalError`) | `f90fed1` |
 | 3 | Tile edge test only when both tiles are RGB (H&E tile against a grey IF tile) | `4274474` |
-| 4 | A failing tile stops the run at once, not later in stitching | `474a635` |
+| 4 | A failing tile raises its own error (once the other tiles finish), not a later stitching error | `474a635` |
 | 5 | `measure_error` drops the reference's stale zero field (crash on whole slides) | `5bd8294` |
-| 6 | Uses the CPUs SLURM gave the job (at least 2), not every core of the node | `5c3194d` |
+| 6 | VALIS's worker pools use the CPUs SLURM gave the job (at least 2), not every core of the node | `5c3194d` |
 | 7 | GPU: tensors move to the CPU before numpy (upstream PR #239) | `414065c` |
 | 8 | LightGlue: inputs cast to float32 (reflection search failed silently) | `b1e8efd` |
 | 9 | Rigid-only registration (`non_rigid_registrar_cls=None`) finishes cleanly | `d6b14bf` |
@@ -58,8 +58,9 @@ Additions, not fixes (`from valis import histo`):
 | `ghcr.io/josenimo/valis:1.2.N-cuda` | CUDA 13.0 |
 
 The images need no network at run time: Bio-Formats 8.5.0 and the DISK, LightGlue and RAFT weights
-are inside, and they run read-only (Apptainer `.sif`). `/opt/pip-freeze.txt` and
-`/opt/conda-explicit.txt` list what is installed. Pins live in `docker/histo/environment.yml`.
+are inside (DeDoDe and DINOv2-based options would still download theirs), and they run read-only
+(Apptainer `.sif`). `/opt/pip-freeze.txt` and `/opt/conda-explicit.txt` list what is installed.
+Pins live in `docker/histo/environment.yml`.
 
 Pipelines pin an image by digest (`ghcr.io/josenimo/valis@sha256:...`), so a re-pushed tag cannot
 change what they run. The tag's Actions run prints both digests in its summary.
@@ -67,8 +68,8 @@ change what they run. The tag's Actions run prints both digests in its summary.
 GHCR packages start private and the cluster cannot pull private images: after the first publish, set
 the package `valis` to public (GitHub, Packages, `valis`, Package settings).
 
-To release: bump the version in both files, PR into `main`, merge, then tag `v1.2.N` on `main` and
-push the tag.
+To release: bump the version in `pyproject.toml`, `valis/__init__.py` and
+`tests/histo/test_version.py`, PR into `main`, merge, then tag `v1.2.N` on `main` and push the tag.
 
 ## Install without the image
 
@@ -99,6 +100,7 @@ Branches: work on a feature branch, PR into `main`. `main` is ours; there is no 
 Upstream tags share our `v1.2.N` names, so fetch them under `upstream/`:
 
 ```bash
+git remote add upstream https://github.com/MathOnco/valis.git   # once, if missing
 git config remote.upstream.tagOpt --no-tags          # once
 git fetch upstream "refs/tags/v1.2.2:refs/tags/upstream/v1.2.2"
 git switch -c sync-upstream-1.2.2 main

@@ -1330,7 +1330,7 @@ class LightGlueMatcher(Matcher):
         Use a rotation invarianet feature descriptor to estimate angle to rotate img2 to align with img1
         """
 
-        # LightGlue weights are float32; keypoints from numpy (e.g. reflection search) can be float64
+        # LightGlue weights are float32; descriptors from numpy (e.g. reflection search) can be float64
         t_desc1 = torch.from_numpy(desc1).float().to(self.device)
         angle_step = 360//n_angles
         rotations = np.arange(0, 360, angle_step)
