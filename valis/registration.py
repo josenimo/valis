@@ -4055,6 +4055,7 @@ class Valis(object):
                 normed_img = exposure.rescale_intensity(normed_img, out_range=(0, 255)).astype(np.uint8)
 
                 slide_obj = self.get_slide(img_f_list[i])
+                dxdy = slide_obj.bk_dxdy if updating_non_rigid else None  # this slide's field, not the last loop's
                 processed_warped_img = warp_tools.warp_img(img=normed_img, M=slide_obj.M,
                     bk_dxdy=dxdy,
                     transformation_src_shape_rc=slide_obj.processed_img_shape_rc,
