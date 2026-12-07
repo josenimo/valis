@@ -4387,6 +4387,23 @@ class Valis(object):
 
         return non_rigid_registrar
 
+    def _drop_stale_reference_field(self):
+        """Drop the reference's zero field if it is on another grid than `_full_displacement_shape_rc`.
+
+        Tiled micro registration skips the reference, which keeps the zero field of the coarse grid.
+        """
+        reference = self.get_ref_slide()
+        if reference.stored_dxdy or self._full_displacement_shape_rc is None:
+            return
+        fields = [reference._fwd_dxdy_np, reference._bk_dxdy_np]  # raw arrays: the properties would pad them to many GB
+        shape = tuple(self._full_displacement_shape_rc)
+        if not any(f is not None and tuple(f.shape[1:]) != shape for f in fields):
+            return
+        for f in fields:
+            if f is not None and (f.ndim != 3 or f.shape[0] != 2 or np.any(f != 0)):
+                raise RuntimeError("The reference has a nonzero displacement field; refusing to drop it")
+        reference.stored_dxdy, reference.fwd_dxdy, reference.bk_dxdy = False, None, None
+
     def measure_error(self):
         """Measure registration error
 
@@ -4439,6 +4456,7 @@ class Valis(object):
             to convert the images, and then perform rigid -> non-rigid registration.
 
         """
+        self._drop_stale_reference_field()
 
         path_list = [None] * (self.size)
         all_og_d = [None] * (self.size)
