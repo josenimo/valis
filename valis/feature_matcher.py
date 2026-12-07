@@ -1330,7 +1330,8 @@ class LightGlueMatcher(Matcher):
         Use a rotation invarianet feature descriptor to estimate angle to rotate img2 to align with img1
         """
 
-        t_desc1 = torch.from_numpy(desc1)
+        # LightGlue weights are float32; keypoints from numpy (e.g. reflection search) can be float64
+        t_desc1 = torch.from_numpy(desc1).float()
         angle_step = 360//n_angles
         rotations = np.arange(0, 360, angle_step)
 
@@ -1347,8 +1348,8 @@ class LightGlueMatcher(Matcher):
             r_kp2, r_desc2 = self.feature_detector.detect_and_compute(rotated)
             r_hw2 = rotated.shape[0:2]
 
-            t_kp2 = torch.from_numpy(r_kp2).to(self.device)
-            t_desc2 = torch.from_numpy(r_desc2).to(self.device)
+            t_kp2 = torch.from_numpy(r_kp2).float().to(self.device)
+            t_desc2 = torch.from_numpy(r_desc2).float().to(self.device)
             with torch.inference_mode():
                 lafs2 = kornia.feature.laf_from_center_scale_ori(t_kp2[None], torch.ones(1, len(t_kp2), 1, 1, device=self.device))
                 match_distances, idxs = self.lg_matcher(t_desc1, t_desc2, lafs1, lafs2, hw1=hw1, hw2=r_hw2)
@@ -1416,8 +1417,9 @@ class LightGlueMatcher(Matcher):
         if kp1_xy is None and desc1 is None:
             kp1_xy, desc1 = self.feature_detector.detect_and_compute(img1)
 
-        t_kp1 = torch.from_numpy(kp1_xy).to(self.device)
-        t_desc1 = torch.from_numpy(desc1).to(self.device)
+        # LightGlue weights are float32; keypoints from numpy (e.g. reflection search) can be float64
+        t_kp1 = torch.from_numpy(kp1_xy).float().to(self.device)
+        t_desc1 = torch.from_numpy(desc1).float().to(self.device)
         with torch.inference_mode():
             lafs1 = kornia.feature.laf_from_center_scale_ori(t_kp1[None], torch.ones(1, len(t_kp1), 1, 1, device=self.device))
 
@@ -1448,8 +1450,8 @@ class LightGlueMatcher(Matcher):
             rot_tform = transform.SimilarityTransform()
             r_hw2 = warp_tools.get_shape(img2)[0:2]
 
-        t_kp2 = torch.from_numpy(kp2_xy).to(self.device)
-        t_desc2 = torch.from_numpy(desc2).to(self.device)
+        t_kp2 = torch.from_numpy(kp2_xy).float().to(self.device)
+        t_desc2 = torch.from_numpy(desc2).float().to(self.device)
 
         with torch.inference_mode():
             lafs2 = kornia.feature.laf_from_center_scale_ori(t_kp2[None], torch.ones(1, len(t_kp2), 1, 1, device=self.device))
