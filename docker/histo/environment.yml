@@ -14,6 +14,7 @@ dependencies:
   - openslide=4.0.1          # .svs through libvips
   - openjdk=17               # VALIS starts a JVM (Bio-Formats) even for OME-TIFF
   - maven=3.10.0
+  - procps-ng=4.0.6          # ps: Nextflow collects task metrics with it
   - pip
   - pip:
       - --extra-index-url https://download.pytorch.org/whl/cpu

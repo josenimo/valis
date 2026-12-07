@@ -1,5 +1,6 @@
 """Check the image offline and read-only: versions, the bundled Bio-Formats JVM, a rigid-only registration."""
 
+import shutil
 import tempfile
 import warnings
 from importlib.metadata import version
@@ -15,6 +16,8 @@ from valis import registration, slide_io
 for pkg in ("valis-wsi", "torch", "torchvision", "kornia", "numpy", "pyvips", "scyjava", "jpype1", "zarr", "pytest"):
     print(pkg, version(pkg))
 print("cuda available", torch.cuda.is_available())
+# Nextflow runs `ps` in every task container and fails the task without it.
+assert shutil.which("ps"), "no ps in the image: Nextflow tasks would fail"
 jar = Path(slide_io.__file__).parent / "bioformats_package.jar"
 assert jar.is_file(), f"missing {jar}"
 
